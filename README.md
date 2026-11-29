@@ -17,7 +17,7 @@ Automated GitHub Actions CI/CD pipeline for building and packaging the **Linux 3
 The workflow runs a parallel **matrix build** on the upstream base branch (`personal`):
 
 1. **KernelSU (`xxksu`) Management**:
-   - Supports auto-fetching latest upstream [backslashxx/KernelSU](https://github.com/backslashxx/KernelSU) (default: `latest`).
+   - Supports auto-fetching latest upstream [RexxSU/KernelSU](https://github.com/RexxSU/KernelSU) (default: `rebase`).
    - Supports targeting specific branch / tag or falling back to `builtin` (in-tree version).
 
 2. **Hook Modes**:

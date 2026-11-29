@@ -35,7 +35,7 @@ on:
         description: 'KernelSU Branch'
         required: true
         type: string
-        default: 'master'
+        default: 'rebase'
       use_ccache:
         description: 'Enable Ccache Acceleration'
         required: true
@@ -52,7 +52,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.inputs.kernel_branch || 'personal-clean' }}-${{ github.event.inputs.ksu_branch || 'master' }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.inputs.kernel_branch || 'personal-clean' }}-${{ github.event.inputs.ksu_branch || 'rebase' }}
   cancel-in-progress: false
 
 env:
@@ -60,7 +60,7 @@ env:
   SUSFS_REPO_URL: https://github.com/yapixel/susfs4ksu
   SUSFS_REPO_BRANCH: kernel-3.10
   SCRIPTS_REPO: https://github.com/TheSillyOk/sh
-  KSU_REPO: backslashxx/KernelSU
+  KSU_REPO: RexxSU/KernelSU
   CCACHE_DIR: "${{ github.workspace }}/.ccache"
   CCACHE_COMPILERCHECK: "content"
   CCACHE_NOHASHDIR: "true"
@@ -90,7 +90,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          KSU_BRANCH="${{ github.event.inputs.ksu_branch || 'master' }}"
+          KSU_BRANCH="${{ github.event.inputs.ksu_branch || 'rebase' }}"
 
           echo "machine api.github.com login x-access-token password $GH_TOKEN" > ~/.netrc
           echo "machine github.com login x-access-token password $GH_TOKEN" >> ~/.netrc
@@ -98,7 +98,8 @@ jobs:
           echo "netrc-optional" > ~/.curlrc
 
           git clone --depth=1 --single-branch --no-tags "${{ env.SCRIPTS_REPO }}" sh 2>/dev/null || true
-          RAW_K_VER=$(LC_ALL=C ./sh/get_ksuver.sh "backslashxx" "KernelSU" "$KSU_BRANCH" 2>/dev/null || true)
+          IFS='/' read -r KSU_OWNER KSU_NAME <<< "${{ env.KSU_REPO }}"
+          RAW_K_VER=$(LC_ALL=C ./sh/get_ksuver.sh "$KSU_OWNER" "$KSU_NAME" "$KSU_BRANCH" 2>/dev/null || true)
           if [[ "$RAW_K_VER" =~ ^[0-9]+$ ]]; then
             K_VER="$RAW_K_VER"
           else
@@ -141,9 +142,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-libra-manual-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'master' }}-${{ github.run_id }}
+          key: ccache-libra-manual-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'rebase' }}-${{ github.run_id }}
           restore-keys: |
-            ccache-libra-manual-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'master' }}-
+            ccache-libra-manual-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'rebase' }}-
             ccache-libra-manual-${{ matrix.enable_susfs }}-
             ccache-libra-manual-
             ccache-libra-
@@ -211,14 +212,14 @@ jobs:
 
       - name: Setup xxksu (KernelSU)
         run: |
-          KSU_BRANCH="${{ github.event.inputs.ksu_branch || 'master' }}"
+          KSU_BRANCH="${{ github.event.inputs.ksu_branch || 'rebase' }}"
           echo "Configured xxksu branch: $KSU_BRANCH"
           if [ "$KSU_BRANCH" = "builtin" ]; then
             echo "Using builtin drivers/kernelsu from kernel tree."
           else
-            echo "Fetching xxksu from backslashxx/KernelSU ($KSU_BRANCH)..."
+            echo "Fetching xxksu from ${{ env.KSU_REPO }} ($KSU_BRANCH)..."
             rm -rf "$GITHUB_WORKSPACE/xxksu" "$GITHUB_WORKSPACE/kernel/drivers/kernelsu"
-            git clone --depth 1 -b "$KSU_BRANCH" https://github.com/backslashxx/KernelSU.git "$GITHUB_WORKSPACE/xxksu"
+            git clone --depth 1 -b "$KSU_BRANCH" "https://github.com/${{ env.KSU_REPO }}.git" "$GITHUB_WORKSPACE/xxksu"
             KSU_COMMIT=$(git -C "$GITHUB_WORKSPACE/xxksu" rev-parse --short HEAD 2>/dev/null || echo "")
             echo "xxksu commit: $KSU_COMMIT"
             cp -r "$GITHUB_WORKSPACE/xxksu/kernel" "$GITHUB_WORKSPACE/kernel/drivers/kernelsu"
@@ -449,9 +450,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-libra-lsm-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'master' }}-${{ github.run_id }}
+          key: ccache-libra-lsm-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'rebase' }}-${{ github.run_id }}
           restore-keys: |
-            ccache-libra-lsm-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'master' }}-
+            ccache-libra-lsm-${{ matrix.enable_susfs }}-${{ github.event.inputs.ksu_branch || 'rebase' }}-
             ccache-libra-lsm-${{ matrix.enable_susfs }}-
             ccache-libra-lsm-
             ccache-libra-
@@ -519,14 +520,14 @@ jobs:
 
       - name: Setup xxksu (KernelSU)
         run: |
-          KSU_BRANCH="${{ github.event.inputs.ksu_branch || 'master' }}"
+          KSU_BRANCH="${{ github.event.inputs.ksu_branch || 'rebase' }}"
           echo "Configured xxksu branch: $KSU_BRANCH"
           if [ "$KSU_BRANCH" = "builtin" ]; then
             echo "Using builtin drivers/kernelsu from kernel tree."
           else
-            echo "Fetching xxksu from backslashxx/KernelSU ($KSU_BRANCH)..."
+            echo "Fetching xxksu from ${{ env.KSU_REPO }} ($KSU_BRANCH)..."
             rm -rf "$GITHUB_WORKSPACE/xxksu" "$GITHUB_WORKSPACE/kernel/drivers/kernelsu"
-            git clone --depth 1 -b "$KSU_BRANCH" https://github.com/backslashxx/KernelSU.git "$GITHUB_WORKSPACE/xxksu"
+            git clone --depth 1 -b "$KSU_BRANCH" "https://github.com/${{ env.KSU_REPO }}.git" "$GITHUB_WORKSPACE/xxksu"
             KSU_COMMIT=$(git -C "$GITHUB_WORKSPACE/xxksu" rev-parse --short HEAD 2>/dev/null || echo "")
             echo "xxksu commit: $KSU_COMMIT"
             cp -r "$GITHUB_WORKSPACE/xxksu/kernel" "$GITHUB_WORKSPACE/kernel/drivers/kernelsu"
@@ -747,7 +748,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          KSU_BRANCH: ${{ github.event.inputs.ksu_branch || 'master' }}
+          KSU_BRANCH: ${{ github.event.inputs.ksu_branch || 'rebase' }}
         run: |
           DATE=$(date +"%y%m%d")
           TAG="$DATE"
